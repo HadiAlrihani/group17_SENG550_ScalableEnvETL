@@ -1,0 +1,15 @@
+station_id,location,timestamp,parameter,value,unit
+S1,Calgary,2025-10-04 10:00,temp,21.4,C
+S1,Calgary,2025-10-04 11:00,temp,22.1,C
+S2,"Calgary, AB",2025-10-04 10:00,pm2.5,12.0,ug/m3
+S2,"Calgary, AB",2025-10-04 11:00,pm2.5,13.5,ug/m3
+S3,Edmonton,2025-10-04 10:00,humidity,45,%
+S3,Edmonton,2025-10-04 11:00,humidity,47,%
+S3,Edmonton,2025-10-04 12:00,temp,-999,C
+S4,Banff,2025-10-04 10:00,temp,,C
+S4,Banff,2025-10-04 11:00,temp,19.8
+S1,Calgary,2025-10-04 10:00,temp,21.4,C
+
+S5,Red Deer,2025-10-04 10:00,pm2.5,abc,ug/m3
+S5,Red Deer,2025-10-04 11:00,pm2.5,8.2,ug/m3,extra
+S6,Lethbridge,2025-10-04 10:00,temp,18.3,C
