@@ -1,14 +1,12 @@
 '''
-A full ETL pipeline for ingesting air/weather CSV data at scale.
-'''
-
-'''
 The extract portion of the ETL. Ingests the dataset CSV's and yield's batches
 to the next phase of the pipeline. It also handles structural errors such as records
 that are missing values or are not parsable. 
 '''
 
 import csv
+from psycopg2 import sql
+
 
 
 def extract_csv(file_path, batch_size, rejects):
@@ -47,8 +45,8 @@ def extract_csv(file_path, batch_size, rejects):
 
             # map headers to rows
             record = dict(zip(headers, row))
-            record["source file"] = file_path
-            record["source line"] = reader.line_num
+            record["source_file"] = file_path
+            record["source_line"] = reader.line_num
             batch.append(record)
 
             if len(batch) == batch_size: # yield filled batch
@@ -61,12 +59,3 @@ def extract_csv(file_path, batch_size, rejects):
             yield batch
 
     print(f"{lines_read} lines read, {rows_yielded} rows yielded, {len(rejects)} rejected.")
-
-
-def ETL():
-    rejects = []
-    for batch in extract_csv("test_stations.csv", 3, rejects):
-        pass #temporary
-
-if __name__ == "__main__":
-    ETL()
