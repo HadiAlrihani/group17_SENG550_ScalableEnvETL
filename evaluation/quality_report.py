@@ -1,14 +1,10 @@
 '''
-Data quality report for any CSV in the standard format
-(station_id, location, timestamp, parameter, value, unit).
-
-Run it on the data before and after each pipeline step to measure the improvement.
-Rules and their order match Hasan's validate() in src/inject_and_validate.py,
-plus unit and timestamp checks. Each row gets at most one issue.
+Counts data quality issues and missing hourly slots in a CSV in the standard format.
+Uses the same rules and order as validate() in src/inject_and_validate.py, one issue per row.
 
 Run from the project root:
     python evaluation/quality_report.py data/processed/epa_1m.csv --label raw_1m
-Output: printed summary, plus one row appended to results/quality_report.csv
+Output: appends one row to results/quality_report.csv
 '''
 
 import argparse
@@ -26,8 +22,7 @@ OUT_PATH = "results/quality_report.csv"
 
 
 def classify(row, seen_keys):
-    '''Returns the issue for one row, or "" if it's clean.'''
-    # DictReader fills missing columns with None and puts extra columns under the key None.
+    # DictReader uses None for missing columns and as the key for extra ones
     if None in row or None in row.values():
         return "bad_row"
 
@@ -47,7 +42,6 @@ def classify(row, seen_keys):
     if not lo <= num <= hi:
         return "out_of_range"
 
-    # Hashing the key keeps memory manageable on millions of rows.
     key = hash((row["station_id"], row["timestamp"], param))
     if key in seen_keys:
         return "duplicate"
@@ -88,8 +82,7 @@ def report(path):
             if not issue:
                 g[2] += 1
 
-    # Missing slots: hours between a series' first and last reading that have no clean reading.
-    # Only meaningful when each station's timeline is complete (not on the random slices).
+    # Only meaningful when station timelines are complete (not the random slices)
     expected = sum(int((last - first).total_seconds() // 3600) + 1 for first, last, _ in groups.values())
     clean = sum(g[2] for g in groups.values())
 
