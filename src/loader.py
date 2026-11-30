@@ -5,6 +5,7 @@ import csv
 import io
 from psycopg2 import sql, connect 
 from dotenv import load_dotenv
+import time
 
 META_COLS = ("source_file", "source_line")
 
@@ -53,8 +54,11 @@ def load_batch(conn, table, columns, batch):
     # Empty strings are written unquoted, which COPY reads as NULL.
     buf = io.StringIO()
     writer = csv.writer(buf)
+    start = time.perf_counter()
     for rec in batch:
         writer.writerow([rec[c] for c in all_cols])
+    end = time.perf_counter()
+    print(f"Elapsed BATCH WRITE time: {end - start:.6f} seconds")
     buf.seek(0)
 
     col_list = sql.SQL(", ").join(sql.Identifier(c) for c in all_cols)
@@ -68,7 +72,7 @@ def load_batch(conn, table, columns, batch):
                     "ON COMMIT DROP"
                 ).format(t=sql.Identifier(table))
             )
-
+            start = time.perf_counter()
             # Bulk copy the buffer into staging.
             cur.copy_expert(
                 sql.SQL("COPY staging ({c}) FROM STDIN WITH (FORMAT csv)")
@@ -76,14 +80,18 @@ def load_batch(conn, table, columns, batch):
                 .as_string(conn),
                 buf,
             )
-
+            end = time.perf_counter()
+            print(f"Elapsed BULK COPY time: {end - start:.6f} seconds")
             # Move only new rows into the real table.
+            start = time.perf_counter()
             cur.execute(
                 sql.SQL(
                     "INSERT INTO {t} ({c}) SELECT {c} FROM staging "
                     "ON CONFLICT (source_file, source_line) DO NOTHING"
                 ).format(t=sql.Identifier(table), c=col_list)
             )
+            end = time.perf_counter()
+            print(f"Elapsed REAL TABLE INSERTS time: {end - start:.6f} seconds \n")
             inserted = cur.rowcount
 
         conn.commit()  # also drops the staging table
