@@ -7,3 +7,5 @@ clean_100st_before,data/processed/epa_stations_subset.csv,1.99,1028685,0,0,0,0,0
 clean_100st_after,data/processed/clean_100st_recovered.csv,2.03,1052028,0,0,0,0,0,0,0,0,0,0,0.0,127,1052028,0,0.0
 faulted_100st_before,data/processed/epa_faulted.csv,1.9,1038971,0,10286,10286,10286,10288,10286,0,0,0,51432,4.95,127,1052028,64489,6.13
 faulted_100st_after,data/processed/faulted_100st_recovered.csv,2.16,1052028,0,4,0,0,10715,0,0,0,0,10719,1.019,127,1052028,10719,1.019
+full_2025_before,data/processed/epa_2025_all.csv,36.09,18626364,0,0,0,0,29,0,0,0,0,29,0.0,2307,19152963,526628,2.75
+full_2025_after,data/processed/full_2025_recovered.csv,40.5,19152963,0,0,0,0,29,0,0,0,0,29,0.0,2307,19152963,29,0.0

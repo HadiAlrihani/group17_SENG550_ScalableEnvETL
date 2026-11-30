@@ -189,6 +189,47 @@ def spark():
     save(fig, "fig_spark")
 
 
+def paired_bars(ax, labels, before, after):
+    x = range(len(labels))
+    w = 0.38
+    ax.bar([i - w / 2 for i in x], before, width=w, color=BLUE, edgecolor="white", linewidth=2, label="before")
+    ax.bar([i + w / 2 for i in x], after, width=w, color=ORANGE, edgecolor="white", linewidth=2, label="after")
+    ax.set_xticks(list(x))
+    ax.set_xticklabels(labels)
+    ax.grid(axis="x", visible=False)
+    ax.legend(loc="upper left", fontsize=8, ncol=2, handlelength=1)
+
+
+def before_after():
+    q = pd.read_csv("results/quality_report.csv").drop_duplicates("label", keep="last").set_index("label")
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.6), gridspec_kw={"width_ratios": [1, 1.4]})
+
+    ax = axes[0]
+    runs = [("Clean\n100 st.", "clean_100st"), ("Faulted\n100 st.", "faulted_100st"), ("Full\n2025", "full_2025")]
+    before = [q.loc[f"{k}_before", "missing_slot_pct"] for _, k in runs]
+    after = [q.loc[f"{k}_after", "missing_slot_pct"] for _, k in runs]
+    paired_bars(ax, [r[0] for r in runs], before, after)
+    for i, v in enumerate(after):
+        ax.text(i + 0.19, v + 0.12, f"{v:.2f}%", ha="center", color=TEXT, fontsize=7)
+    ax.set_title("(a) Missing hourly slots", loc="left")
+    ax.set_ylabel("% of expected hours")
+    ax.set_ylim(0, max(before) * 1.3)
+
+    ax = axes[1]
+    issues = ["blank", "non_numeric", "sentinel", "out_of_range", "duplicate"]
+    before = [q.loc["faulted_100st_before", i] for i in issues]
+    after = [q.loc["faulted_100st_after", i] for i in issues]
+    paired_bars(ax, issues, before, after)
+    for i, v in enumerate(after):
+        ax.text(i + 0.19, v + 200, f"{int(v):,}", ha="center", color=TEXT, fontsize=7)
+    ax.set_title("(b) Faulted subset: issues by type", loc="left")
+    ax.set_ylabel("rows")
+    ax.set_ylim(0, max(before + after) * 1.25)
+    ax.yaxis.set_major_formatter(thousands)
+    ax.tick_params(axis="x", labelsize=8, rotation=20)
+    save(fig, "fig_before_after")
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     print(f"Saving figures to {OUT_DIR}/")
@@ -197,6 +238,7 @@ def main():
     load_steps()
     quality()
     spark()
+    before_after()
 
 
 if __name__ == "__main__":
