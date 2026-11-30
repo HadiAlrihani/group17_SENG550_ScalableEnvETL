@@ -1,15 +1,40 @@
 import math
 from copy import deepcopy
-import csv
 import random
 import time
 from ingest import extract_csv
 import tracemalloc
+import pandas as pd
+import csv
 
 """
 Handles missing environmental measurements using
-imputation techniques while supporting batch processing.
+recovery techniques while supporting batch processing.
+
+Recovery methods:
+    1. Running Mean
+    2. Forward Fill
+    3. Two-Pass Group Mean
+
+To generate the recovered dataset, run the following
+commands from the project root:
+
+    python src/convert_epa.py
+    python src/export_missing.py data/processed/epa_2025_all.csv
+    python src/modify_missing.py
+
+Input:
+    data/processed/epa_2025_all.csv
+    data/processed/epa_missing_slots.csv
+
+Output:
+    data/processed/epa_combined_full.csv
+    data/processed/epa_recovered_full.csv
+
+Forward fill is the default recovery method based on
+experimental accuracy and performance results.
 """
+
 def is_missing(value):
     """
     Checks whether a measurement value is missing.
@@ -501,131 +526,158 @@ def evaluate_memory(file_path, method, batch_size=10000):
 
     return peak / (1024 ** 2)
 
-if __name__ == "__main__":
+def combine_datasets(original_path, missing_path, output_path):
+    """
+    Combines original valid measurements with exported missing
+    hourly records and sorts them chronologically.
+    """
+    original = pd.read_csv(
+        original_path, dtype=str, keep_default_na=False
+    )
 
-    datasets = [
-        "data/processed/epa_10k.csv",
-        "data/processed/epa_100k.csv",
-        "data/processed/epa_1m.csv",
-        "data/processed/epa_5m.csv"
+    missing = pd.read_csv(
+        missing_path, dtype=str, keep_default_na=False
+    )
+
+    original_count = len(original)
+
+    # Convert measurement values to numeric for validation
+    numeric_values = pd.to_numeric(
+        original["value"], errors="coerce"
+    )
+
+    # Keep only finite numeric measurements that are not sentinels
+    valid_mask = (
+        numeric_values.notna()
+        & numeric_values.abs().lt(float("inf"))
+        & ~numeric_values.isin([-999, -9999])
+    )
+
+    original = original[valid_mask]
+
+    invalid_count = original_count - len(original)
+
+    # Combine original measurements and missing hourly slots
+    combined = pd.concat(
+        [original, missing], ignore_index=True
+    )
+
+    # Remove duplicate measurement slots, preferring original readings
+    combined = combined.drop_duplicates(
+        subset=["station_id", "parameter", "unit", "timestamp"],
+        keep="first"
+    )
+
+    # Sort chronologically within each measurement group
+    combined = combined.sort_values(
+        ["station_id", "parameter", "unit", "timestamp"]
+    )
+
+    # Save the combined dataset
+    combined.to_csv(output_path, index=False)
+
+    print("\nDataset Combination Results")
+    print("Original records:", original_count)
+    print("Invalid records removed:", invalid_count)
+    print("Valid original records:", len(original))
+    print("Exported missing slots:", len(missing))
+    print("Combined records:", len(combined))
+    print("Remaining blank values:", (combined["value"] == "").sum())
+    print("Output saved to:", output_path)
+
+def recover_dataset(file_path, output_path, method, batch_size=10000):
+
+    """
+    Recovers missing measurements using the selected recovery
+    method and writes the resulting records to a CSV file.
+    """
+    start = time.perf_counter()
+
+    rejects = []
+    state = {}
+
+    total_records = 0
+    total_missing = 0
+    total_recovered = 0
+    batch_count = 0
+
+    columns = [
+        "station_id",
+        "location",
+        "timestamp",
+        "parameter",
+        "value",
+        "unit"
     ]
 
-    methods = {
-        "Running Mean": running_mean,
-        "Forward Fill": forward_fill,
-        "Two-Pass Group Mean": group_mean
-    }
+    # Collect group statistics if using two-pass group mean
+    if method == group_mean:
+        for batch in extract_csv(file_path, batch_size, rejects):
+            collect_statistics(batch, state)
 
-    batch_size = 10000
+        rejects = []
 
-    for file_path in datasets:
+    # Recover measurements and write batches to CSV
+    with open(output_path, "w", newline="", encoding="utf-8") as file:
 
-        print("\n" + "#" * 60)
-        print("Dataset:", file_path)
-        print("#" * 60)
+        writer = csv.DictWriter(
+            file,
+            fieldnames=columns,
+            extrasaction="ignore"
+        )
 
-        for method_name, method in methods.items():
+        writer.writeheader()
 
-            peak_memory = evaluate_memory(
-                file_path, method, batch_size
+        for batch in extract_csv(file_path, batch_size, rejects):
+
+            batch_count += 1
+            total_records += len(batch)
+
+            # Count missing measurements before recovery
+            total_missing += sum(
+                is_missing(record["value"])
+                for record in batch
             )
 
-            print(f"\nMethod: {method_name}")
-            print(f"Peak memory usage: {peak_memory:.2f} MiB")
-            
-# if __name__ == "__main__":
-#     file_path = "data/processed/epa_10k.csv"
+            # Apply the selected recovery method
+            batch, recovered_count = method(batch, state)
 
-#     with open(file_path, newline="", encoding="utf-8") as f:
-#         batch = list(csv.DictReader(f))
+            total_recovered += recovered_count
 
-#     # Introduce missing measurements
-#     batch, ground_truth = inject_missing(batch)
+            # Write the recovered batch to the output CSV
+            writer.writerows(batch)
 
-#     # Running mean
-#     running_batch = deepcopy(batch)
+    elapsed = time.perf_counter() - start
 
-#     start = time.perf_counter()
+    recovery_rate = (
+        total_recovered / total_missing * 100
+        if total_missing > 0 else 0.0
+    )
 
-#     running_batch, running_count = running_mean(
-#         running_batch, {}
-#     )
+    print("\nDataset Recovery Results")
+    print("Method:", method.__name__)
+    print("Total batches:", batch_count)
+    print("Total records:", total_records)
+    print("Original missing measurements:", total_missing)
+    print("Recovered measurements:", total_recovered)
+    print("Unresolved measurements:", total_missing - total_recovered)
+    print(f"Recovery rate: {recovery_rate:.2f}%")
+    print(f"Execution time: {elapsed:.4f} seconds")
+    print(f"Throughput: {total_records / elapsed:,.2f} records/sec")
+    print("Rejected records:", len(rejects))
+    print("Output saved to:", output_path)
 
-#     running_time = time.perf_counter() - start
+if __name__ == "__main__":
 
+    combine_datasets(
+        "data/processed/epa_2025_all.csv",
+        "data/processed/epa_missing_slots.csv",
+        "data/processed/epa_combined_full.csv"
+    )
 
-#     # Forward fill
-#     forward_batch = deepcopy(batch)
-
-#     start = time.perf_counter()
-
-#     forward_batch, forward_count = forward_fill(
-#         forward_batch, {}
-#     )
-
-#     forward_time = time.perf_counter() - start
-
-
-#     # Two-pass group mean
-#     mean_batch = deepcopy(batch)
-#     stats = {}
-
-#     start = time.perf_counter()
-
-#     collect_statistics(mean_batch, stats)
-#     mean_batch, mean_count = group_mean(mean_batch, stats)
-
-#     mean_time = time.perf_counter() - start
-
-#     # Store results from all three methods
-#     methods = {
-#         "Running Mean": (running_batch, running_count),
-#         "Forward Fill": (forward_batch, forward_count),
-#         "Two-Pass Group Mean": (mean_batch, mean_count)
-#     }
-
-#     print("Total records:", len(batch))
-#     print("Injected missing values:", len(ground_truth))
-
-#     # Evaluate each method
-#     for method, (recovered_batch, recovered_count) in methods.items():
-
-#         results = evaluate_recovery(
-#             recovered_batch, ground_truth
-#         )
-
-#         print(f"\n{'=' * 40}")
-#         print(method)
-#         print(f"{'=' * 40}")
-
-#         print("Recovered measurements:", recovered_count)
-#         print(
-#             f"Overall recovery rate: "
-#             f"{recovered_count / len(ground_truth) * 100:.2f}%"
-#         )
-
-#         for key, metrics in results.items():
-#             print(f"\nParameter: {key[0]}")
-#             print(f"Unit: {key[1]}")
-#             print(f"Missing: {metrics['total_missing']}")
-#             print(f"Recovered: {metrics['recovered']}")
-#             print(f"Recovery rate: {metrics['recovery_rate']:.2f}%")
-#             print(f"MAE: {metrics['mae']}")
-#             print(f"RMSE: {metrics['rmse']}")
-
-#     print("\n========================================")
-#     print("Performance Comparison")
-#     print("========================================")
-
-#     execution_times = {
-#         "Running Mean": running_time,
-#         "Forward Fill": forward_time,
-#         "Two-Pass Group Mean": mean_time
-#     }
-
-#     for method, elapsed in execution_times.items():
-#         throughput = len(batch) / elapsed
-
-#         print(f"\nMethod: {method}")
-#         print(f"Execution time: {elapsed:.6f} seconds")
-#         print(f"Throughput: {throughput:,.2f} records/sec")
+    recover_dataset(
+        "data/processed/epa_combined_full.csv",
+        "data/processed/epa_recovered_full.csv",
+        forward_fill,
+        batch_size=10000
+    )
