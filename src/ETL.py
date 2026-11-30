@@ -4,28 +4,36 @@ A full ETL pipeline for ingesting air/weather CSV data at scale.
 
 from ingest import extract_csv
 from loader import create_table_if_not_exists, load_batch, get_connection, META_COLS
+from validate import validate_batch, write_rejects   
 import time
 
 def ETL(connection, file_path, table, batch_size):
     rejects = []
     rows_extracted = 0
     rows_inserted = 0
+    rows_rejected = 0                              
     table_ready = False
 
     for batch in extract_csv(file_path, batch_size, rejects):
         #start = time.perf_counter()
+        rows_extracted += len(batch)                 
+        good, bad = validate_batch(batch)             
+        write_rejects(bad)                            
+        rows_rejected += len(bad)                     
+        if not good:                                  
+            continue                                  
+
         if not table_ready:
             columns = [k for k in batch[0] if k not in META_COLS]
             create_table_if_not_exists(connection, table, columns)
             table_ready = True
 
-        inserted = load_batch(connection, table, columns, batch)
-        rows_extracted += len(batch)
+        inserted = load_batch(connection, table, columns, good)   # good instead of batch
         rows_inserted += inserted
         #end = time.perf_counter()
 
         #print(f"Elapsed LOAD time: {end - start:.6f} seconds")
-    print(f"{rows_extracted} rows extracted, {rows_inserted} rows inserted")
+    print(f"{rows_extracted} rows extracted, {rows_rejected} rejected by validation, {rows_inserted} rows inserted")
 
 if __name__ == "__main__":
     connection = get_connection()
