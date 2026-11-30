@@ -1,0 +1,11 @@
+label,stage,seconds,peak_mb,rows_in,rows_out
+clean_100st,quality_before,2.06,119.1,1028685,
+clean_100st,export_missing,1.07,323.4,1028685,23343
+clean_100st,combine,1.67,443.7,1028685,1052028
+clean_100st,recover,2.48,76.9,1052028,1052028
+clean_100st,quality_after,2.06,120.2,1052028,
+faulted_100st,quality_before,1.97,118.2,1038971,
+faulted_100st,export_missing,0.98,342.6,1038971,54201
+faulted_100st,combine,1.68,444.5,1038971,1052028
+faulted_100st,recover,2.43,76.9,1052028,1052028
+faulted_100st,quality_after,2.19,120.1,1052028,
