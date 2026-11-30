@@ -1,0 +1,5 @@
+label,file,seconds,rows,bad_row,blank,non_numeric,sentinel,out_of_range,duplicate,unit_mismatch,bad_timestamp,unknown_parameter,flagged_rows,flagged_pct,series,expected_slots,missing_slots,missing_slot_pct
+test,test_stations.csv,0.0,13,2,1,1,1,0,1,0,0,0,6,46.154,7,10,3,30.0
+clean_subset_100st,data/processed/epa_stations_subset.csv,1.84,1028685,0,0,0,0,0,0,0,0,0,0,0.0,127,1052028,23343,2.219
+faulted_subset_100st,data/processed/epa_faulted.csv,1.87,1038971,0,10286,10286,10286,10288,10286,0,0,0,51432,4.95,127,1052028,64489,6.13
+raw_full_2025,data/processed/epa_2025_all.csv,35.71,18626364,0,0,0,0,29,0,0,0,0,29,0.0,2307,19152963,526628,2.75
