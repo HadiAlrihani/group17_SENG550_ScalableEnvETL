@@ -1,8 +1,5 @@
 '''
-Scalability benchmark for the extract + load pipeline.
-
-Runs the team's extract_csv and load_batch on each data slice, timing the two
-stages separately, and records throughput, peak memory and table size.
+Times extract + load on each data slice and records throughput, memory and table size.
 
 Run from the project root: python evaluation/benchmark.py
 Output: results/benchmark_scalability.csv
@@ -47,7 +44,6 @@ def table_size_mb(conn):
 
 
 def run_once(conn, file_path, batch_size=BATCH_SIZE):
-    '''One full extract + load of a file. Returns a dict of measurements.'''
     reset_table(conn)
     process = psutil.Process()
     peak_rss = process.memory_info().rss
@@ -57,10 +53,9 @@ def run_once(conn, file_path, batch_size=BATCH_SIZE):
     rows = 0
     columns = None
 
-    # extract_csv is a generator, so its time is spent inside next().
-    # Timing next() and load_batch() separately splits the cost by stage.
+    # extract_csv is a generator, so the reading happens inside next()
     batches = extract_csv(file_path, batch_size, rejects)
-    with contextlib.redirect_stdout(io.StringIO()):  # silence extract_csv's summary print
+    with contextlib.redirect_stdout(io.StringIO()):
         while True:
             t0 = time.perf_counter()
             try:

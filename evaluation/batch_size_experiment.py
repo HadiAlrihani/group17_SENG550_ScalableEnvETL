@@ -1,7 +1,5 @@
 '''
-Batch size experiment: same data (1M slice), different batch sizes.
-
-Shows how batching affects throughput and memory. Reuses run_once from benchmark.py.
+Runs extract + load on the 1M slice with different batch sizes.
 
 Run from the project root: python evaluation/batch_size_experiment.py
 Output: results/batch_size.csv
