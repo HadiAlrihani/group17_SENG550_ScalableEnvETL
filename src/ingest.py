@@ -25,7 +25,7 @@ def extract_csv(file_path, batch_size, rejects):
         batch = []
 
         while True:
-            #start = time.perf_counter()
+            start = time.perf_counter()
             try:
                 row = next(reader)
             except StopIteration:
@@ -53,7 +53,7 @@ def extract_csv(file_path, batch_size, rejects):
             if len(batch) == batch_size: # yield filled batch
                 rows_yielded += batch_size
                 end = time.perf_counter()
-                #print(f"Elapsed EXTRACT time: {end - start:.6f} seconds")
+                print(f"Elapsed EXTRACT time: {end - start:.6f} seconds")
                 yield batch
                 batch = []
 
@@ -61,4 +61,4 @@ def extract_csv(file_path, batch_size, rejects):
             rows_yielded += len(batch)
             yield batch
 
-    print(f"{lines_read} lines read, {rows_yielded} rows yielded, {len(rejects)} rejected.")
+    print(f"EXTRACTION - {lines_read} lines read, {rows_yielded} rows yielded, {len(rejects)} rejected.")
