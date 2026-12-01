@@ -1,5 +1,5 @@
 '''
-Runs extract + load on the 1M slice with different batch sizes.
+Runs extract + load (no transform) on the 1M slice with different batch sizes.
 
 Run from the project root: python evaluation/batch_size_experiment.py
 Output: results/batch_size.csv
@@ -22,7 +22,7 @@ def main():
               "total_s", "rows_per_s", "peak_rss_mb", "table_mb"]
 
     with open(OUT_PATH, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fields)
+        writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
 
         for batch_size in BATCH_SIZES:

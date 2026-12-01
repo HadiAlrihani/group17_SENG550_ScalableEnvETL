@@ -43,6 +43,7 @@ def line(ax, x, y, label=None):
 
 def scalability():
     df = pd.read_csv("results/benchmark_scalability.csv")
+    df = df[df["slice"].isin(["10k", "100k", "1m", "5m"])]
     m = df.groupby("slice", sort=False)[["rows", "total_s", "rows_per_s", "peak_rss_mb"]].mean()
 
     fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.4))
@@ -61,6 +62,33 @@ def scalability():
     axes[0].set_ylim(0.01, 100)
     axes[1].yaxis.set_major_formatter(thousands)
     save(fig, "fig_scalability")
+
+
+def etl_stages():
+    df = pd.read_csv("results/benchmark_scalability.csv")
+    m = df.groupby("slice", sort=False)[["extract_s", "transform_s", "load_s"]].mean()
+    rows = [("1M random rows", "1m"), ("100 stations, clean", "clean_100st"),
+            ("100 stations, faulted", "faulted_100st")]
+    m = m.loc[[key for _, key in rows]]
+    parts = [("Extract", "extract_s", BLUE), ("Transform (validate + forward fill)", "transform_s", ORANGE),
+             ("Load", "load_s", AQUA)]
+
+    fig, ax = plt.subplots(figsize=(7.2, 1.9))
+    labels = [label for label, _ in rows]
+    left = pd.Series(0.0, index=m.index)
+    for name, col, color in parts:
+        ax.barh(labels, m[col], left=left, color=color, height=0.55,
+                edgecolor="white", linewidth=2, label=name)
+        left += m[col]
+    for i, total in enumerate(left):
+        share = m["transform_s"].iloc[i] / total
+        ax.text(total + 0.05, i, f"{total:.1f}s ({share:.0%} transform)", va="center", color=TEXT, fontsize=8)
+    ax.set_xlim(0, left.max() * 1.35)
+    ax.set_xlabel("seconds")
+    ax.grid(axis="y", visible=False)
+    ax.invert_yaxis()
+    ax.legend(ncol=3, loc="lower left", bbox_to_anchor=(0, 1.02), fontsize=8, handlelength=1)
+    save(fig, "fig_etl_stages")
 
 
 def batch_size():
@@ -234,6 +262,7 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     print(f"Saving figures to {OUT_DIR}/")
     scalability()
+    etl_stages()
     batch_size()
     load_steps()
     quality()
