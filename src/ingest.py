@@ -7,7 +7,6 @@ that are missing values or are not parsable.
 import csv
 from psycopg2 import sql
 
-import time
 
 def extract_csv(file_path, batch_size, rejects):
     lines_read = 0
@@ -25,7 +24,6 @@ def extract_csv(file_path, batch_size, rejects):
         batch = []
 
         while True:
-            start = time.perf_counter()
             try:
                 row = next(reader)
             except StopIteration:
@@ -52,8 +50,6 @@ def extract_csv(file_path, batch_size, rejects):
 
             if len(batch) == batch_size: # yield filled batch
                 rows_yielded += batch_size
-                end = time.perf_counter()
-                print(f"Elapsed EXTRACT time: {end - start:.6f} seconds")
                 yield batch
                 batch = []
 
