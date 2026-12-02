@@ -2,15 +2,6 @@
 Plants known faults in a copy of the data, runs automated validation checks over it,
 and scores detection against the log of what was planted.
 
-Faults (each ~1% of rows): sentinel (-999), blank, non_numeric, out_of_range,
-spike (pm2.5 only, stays inside the valid range), duplicate (appended copies).
-
-Input:   a converted EPA csv (station_id, location, timestamp, parameter, value, unit)
-Outputs: data/processed/epa_faulted.csv   (faulted copy, can be fed to the ETL)
-         data/processed/fault_log.csv     (row_id = 0-based data row, fault type)
-
-Run from the project root:
-    python src/inject_and_validate.py data/processed/epa_stations_subset.csv
 '''
 
 import sys

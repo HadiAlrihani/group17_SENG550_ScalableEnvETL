@@ -2,11 +2,6 @@
 Builds a dataset for the ML missing-data detector: ALL rows for a random subset of
 stations (so each station's hourly timeline stays intact, unlike the random slices).
 Reads the big file in chunks so it does not need much RAM.
-
-Input:  data/processed/epa_2025_all.csv   (made by convert_epa.py)
-Output: data/processed/epa_stations_subset.csv
-
-Run from the project root: python src/make_station_subset.py [num_stations]
 '''
 
 import sys
