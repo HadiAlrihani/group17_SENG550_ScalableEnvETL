@@ -6,11 +6,6 @@ so the imputation step can fill the blanks in.
 A slot is missing if its (station, parameter, hour) has no valid reading: the row is
 absent, or its value is blank, non-numeric, or a sentinel (-999 / -9999).
 
-Input:  a converted EPA csv, e.g. data/processed/epa_stations_subset.csv
-Output: data/processed/epa_missing_slots.csv
-
-Run from the project root:
-    python src/export_missing.py data/processed/epa_stations_subset.csv
 '''
 
 import sys
