@@ -6,9 +6,7 @@ valid reading are labelled "missing" (free ground truth). A classifier then lear
 predict missingness from CONTEXT ONLY (neighbouring slots, history, time features),
 never from the slot's own value. It is compared against a simple rule baseline.
 
-Usage:
-    python src/detect_missing.py data/processed/epa_100k.csv
-    python src/detect_missing.py --table ingested_csv      # read from Postgres
+
 '''
 
 import argparse
