@@ -19,6 +19,7 @@ src/
   make_station_subset.py    All rows for N random stations (keeps hourly timelines intact)
   inject_and_validate.py    Plants known faults and scores the validation against them
   detect_missing.py         ML detection of missing hourly slots vs a rule baseline
+  detect_outliers.py        ML outlier detection (Isolation Forest) vs a rule baseline
   export_missing.py         Writes every missing hourly slot out for imputation
 evaluation/
   benchmark.py              Extract / transform / load time, throughput, memory, table size per data size
@@ -88,10 +89,11 @@ python src/ETL.py data/processed/epa_faulted.csv demo_table 10000
 Rejected records and the reason for each are appended to `data/processed/rejects.csv`
 (delete it between runs to get fresh counts).
 
-## Missing data
+## Missing data and outliers
 
 ```
 python src/detect_missing.py data/processed/epa_stations_subset.csv
+python src/detect_outliers.py data/processed/epa_stations_subset.csv
 python src/export_missing.py data/processed/epa_2025_all.csv
 python src/modify_missing.py          # combines the data with the missing slots and forward fills them
 ```
