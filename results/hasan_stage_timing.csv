@@ -1,0 +1,6 @@
+input_file,stage,seconds
+data/processed/epa_stations_subset.csv,validate,67.3
+data/processed/epa_stations_subset.csv,detect_missing,78.3
+data/processed/epa_stations_subset.csv,detect_outliers,61.7
+data/processed/epa_stations_subset.csv,export_missing,14.6
+data/processed/epa_stations_subset.csv,total,222.0
